@@ -177,7 +177,44 @@ textarea, input[type="date"] {
 }
 
 .more-menu button:hover { background: var(--page-shade); }
-.more-menu .danger { color: var(--ribbon); border-top: 1px solid var(--rule); border-radius: 0 0 4px 4px; }
+.more-menu .divider { border-top: 1px solid var(--rule); border-radius: 0 0 4px 4px; }
+.more-menu [hidden] { display: none; }
+
+.endnote { text-align: center; padding: 56px 0 8px; }
+
+.start-over {
+    color: rgba(231,211,168,0.6);
+    font-size: 0.85rem;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    padding: 10px 14px;
+    min-height: 44px;
+}
+
+.start-over:hover { color: #E7D3A8; }
+
+.confirm-input {
+    width: 100%;
+    background: #fff;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 12px 13px;
+    letter-spacing: 0.08em;
+    -webkit-user-select: text;
+    user-select: text;
+}
+
+.danger-btn { background: linear-gradient(180deg, #B02A3F, var(--ribbon)); color: #fff; }
+.danger-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.account {
+    width: 100%;
+    text-align: center;
+    font-size: 0.95rem;
+    color: #E7D3A8;
+}
+
+.account strong { color: #F3E4BE; font-weight: 600; }
 
 .status {
     width: 100%;
@@ -269,10 +306,10 @@ textarea, input[type="date"] {
 /* Each row of the grid sits on its own plank: rows are 172px tall, and the
    plank is drawn in the first 10px of the 26px gap below each row. */
 .shelf {
-    --row: 172px;
+    --row: 182px;
     --gap: 26px;
     display: grid;
-    grid-template-columns: repeat(auto-fill, 26px);
+    grid-template-columns: repeat(auto-fill, 31px);
     grid-auto-rows: var(--row);
     column-gap: 3px;
     row-gap: var(--gap);
@@ -288,7 +325,7 @@ textarea, input[type="date"] {
 
 .spine {
     position: relative;
-    width: 26px;
+    width: 31px;
     height: calc(var(--h) * var(--s, 1) * 1px);
     border-radius: 3px 3px 1px 1px;
     background: linear-gradient(90deg, #4A2028 0%, #6B2E38 45%, #4A2028 100%);
@@ -316,7 +353,7 @@ textarea, input[type="date"] {
     background: rgba(38,16,15,0.82);
     border: 1px solid rgba(216,184,104,0.45);
     border-radius: 2px;
-    font-size: 10.5px;
+    font-size: 13px;
     line-height: 1;
     letter-spacing: 0.03em;
     color: #F3E4BE;
@@ -586,8 +623,9 @@ textarea, input[type="date"] {
     .cover .frame { padding: 14px 18px 16px; }
     .tab { font-size: 0.95rem; padding: 9px 11px 7px; white-space: nowrap; }
     .tabs { padding-left: 4px; gap: 4px; }
-    .shelf { --row: 140px; --s: 0.82; grid-template-columns: repeat(auto-fill, 23px); column-gap: 3px; padding-left: 4px; padding-right: 4px; }
-    .spine { width: 23px; }
+    .shelf { --row: 152px; --s: 0.84; grid-template-columns: repeat(auto-fill, 27px); column-gap: 3px; padding-left: 4px; padding-right: 4px; }
+    .spine { width: 27px; }
+    .spine .label { font-size: 12px; }
     .mini-bar { width: 52px; }
     .book-name { font-size: 1.2rem; }
     .book-body { padding-left: 4px; }
@@ -622,18 +660,19 @@ textarea, input[type="date"] {
     </header>
 
     <div class="toolbar">
-        <button class="tool primary" onclick="shareBackup()">Share backup</button>
-        <button class="tool" onclick="openRestoreModal()">Restore from backup</button>
+        <button class="tool primary" id="signInBtn" onclick="startSignIn()">Sign in with Google to sync</button>
         <div class="more">
             <button class="tool" id="moreBtn" aria-expanded="false" aria-haspopup="true" onclick="toggleMore(event)">More</button>
             <div class="more-menu" id="moreMenu" role="menu">
-                <button role="menuitem" onclick="closeMore(); saveData()">Save now</button>
+                <button role="menuitem" onclick="closeMore(); shareBackup()">Share backup</button>
+                <button role="menuitem" onclick="closeMore(); openRestoreModal()">Restore from backup</button>
                 <button role="menuitem" onclick="closeMore(); exportData()">Download backup file</button>
                 <button role="menuitem" onclick="closeMore(); importData()">Open backup file</button>
                 <button role="menuitem" onclick="closeMore(); window.print()">Print</button>
-                <button role="menuitem" class="danger" onclick="closeMore(); clearAllData()">Clear everything</button>
+                <button role="menuitem" class="divider" id="signOutBtn" hidden onclick="closeMore(); startSignOut()">Sign out</button>
             </div>
         </div>
+        <div class="account" id="accountLine">Saved on this device only. Sign in to keep your notes safe and use them on your other devices.</div>
         <div class="status" id="saveStatus" role="status" aria-live="polite"></div>
     </div>
 
@@ -664,6 +703,29 @@ textarea, input[type="date"] {
             <div id="ntBooksContainer"></div>
         </section>
     </main>
+
+    <footer class="endnote">
+        <button class="start-over" onclick="openStartOver()">Start over</button>
+    </footer>
+</div>
+
+<!-- Start over -->
+<div id="startOverModal" class="modal">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="startOverTitle">
+        <div class="sheet-head">
+            <div>
+                <h2 id="startOverTitle">Start over</h2>
+                <p class="sub">This erases every checkmark and note</p>
+            </div>
+            <button class="close" onclick="closeStartOver()" aria-label="Close">&times;</button>
+        </div>
+        <p id="startOverText" style="margin-bottom: 16px;">All your progress and notes will be erased. This can't be undone.</p>
+        <div class="field">
+            <label for="startOverInput">Type DELETE to confirm</label>
+            <input type="text" id="startOverInput" class="confirm-input" autocomplete="off" autocapitalize="characters" spellcheck="false" oninput="checkStartOver()">
+        </div>
+        <button class="big-btn danger-btn" id="startOverBtn" disabled onclick="confirmStartOver()">Erase everything</button>
+    </div>
 </div>
 
 <!-- Welcome -->
@@ -677,7 +739,7 @@ textarea, input[type="date"] {
         </div>
         <ul class="welcome-list">
             <li><strong>Track and take notes on every chapter</strong>Tap any chapter to mark it read and write down key verses, what stood out to you, and how you'll apply it.</li>
-            <li><strong>Saves on its own every 30 seconds</strong>Your progress and notes stay on this device. Tap Share backup to send a copy to your notes app or email, so you never lose them.</li>
+            <li><strong>Sign in once and it follows you</strong>Sign in with Google and everything you write saves to your account, so it's on your laptop and your iPad and never gets lost.</li>
             <li><strong>Works without internet</strong>Once it has loaded, you can use it anywhere: church, travel, or a quiet morning.</li>
         </ul>
         <button class="big-btn" onclick="closeWelcome()">Start reading</button>
@@ -892,7 +954,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!e.target.closest('.more')) closeMore();
     });
     document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') { closeChapterModal(); closeRestoreModal(); closeCopyModal(); closeMore(); }
+        if (e.key === 'Escape') { closeChapterModal(); closeRestoreModal(); closeCopyModal(); closeStartOver(); closeMore(); }
     });
 });
 
@@ -974,11 +1036,12 @@ function saveChapterNotes() {
         additionalNotes: document.getElementById('chapterAdditionalNotes').value
     };
     saveData(true);
+    if (window.cloud) window.cloud.writeChapter(book, currentChapter.chapter);
     closeChapterModal();
     rerenderBook(book);
     renderShelves();
     updateDashboard();
-    showSaveStatus('Chapter notes saved');
+    if (!(window.cloud && window.cloud.user)) showSaveStatus('Chapter notes saved');
 }
 
 function updateBookNotes(bookName, field, value) {
@@ -1084,7 +1147,7 @@ function rerenderBook(name) {
 
 function spineHtml(book, testament) {
     const p = getBookProgress(book.name, book.chapters);
-    const height = Math.round(54 + Math.sqrt(book.chapters) * 9.5);
+    const height = Math.round(62 + Math.sqrt(book.chapters) * 9.5);
     const label = spineLabels[book.name] || book.name;
     return `<button class="spine${p.completed === p.total ? ' done' : ''}" style="--h:${height}"
                 data-action="shelf" data-book="${escapeHtml(book.name)}" data-testament="${testament}"
@@ -1146,13 +1209,29 @@ document.addEventListener('click', function (e) {
     else if (t.dataset.action === 'shelf') openBookFromShelf(book, t.dataset.testament);
 });
 
+const noteTimers = {};
+function queueBookNoteSync(book, field, value, delay) {
+    const id = book + '|' + field;
+    clearTimeout(noteTimers[id]);
+    noteTimers[id] = setTimeout(function () {
+        if (window.cloud) window.cloud.writeBookNote(book, field, value);
+    }, delay);
+}
+
 document.addEventListener('input', function (e) {
     const t = e.target;
-    if (t.matches('textarea[data-field]')) updateBookNotes(t.dataset.book, t.dataset.field, t.value);
+    if (t.matches('textarea[data-field]')) {
+        updateBookNotes(t.dataset.book, t.dataset.field, t.value);
+        queueBookNoteSync(t.dataset.book, t.dataset.field, t.value, 1500);
+    }
 });
 
 document.addEventListener('change', function (e) {
-    if (e.target.matches('textarea[data-field]')) saveData(true);
+    const t = e.target;
+    if (t.matches('textarea[data-field]')) {
+        saveData(true);
+        queueBookNoteSync(t.dataset.book, t.dataset.field, t.value, 0);
+    }
 });
 
 /* ---------- Saving ---------- */
@@ -1228,6 +1307,7 @@ function applyBackup(data) {
     saveData(true);
     renderAllBooks();
     updateDashboard();
+    if (window.cloud) window.cloud.replaceAll();
 }
 
 /* ---------- Share / restore backup (no file needed) ---------- */
@@ -1313,19 +1393,302 @@ function restoreFromText() {
     showSaveStatus('Backup restored');
 }
 
-function clearAllData() {
-    if (!confirm('Clear all your progress and notes? This cannot be undone. Tap Share backup first if you want to keep a copy.')) return;
+/* ---------- Start over (typed confirmation so it can't happen by accident) ---------- */
+function openStartOver() {
+    const signedIn = window.cloud && window.cloud.user;
+    document.getElementById('startOverText').textContent = signedIn
+        ? "All your progress and notes will be erased from your account, on every device you use. This can't be undone."
+        : "All your progress and notes on this device will be erased. This can't be undone.";
+    document.getElementById('startOverInput').value = '';
+    document.getElementById('startOverBtn').disabled = true;
+    document.getElementById('startOverModal').classList.add('active');
+}
+
+function closeStartOver() { document.getElementById('startOverModal').classList.remove('active'); }
+
+function checkStartOver() {
+    const ok = document.getElementById('startOverInput').value.trim().toUpperCase() === 'DELETE';
+    document.getElementById('startOverBtn').disabled = !ok;
+}
+
+function confirmStartOver() {
+    if (document.getElementById('startOverInput').value.trim().toUpperCase() !== 'DELETE') return;
+    closeStartOver();
+    clearLocalData();
+    if (window.cloud) window.cloud.clearAll();
+    showSaveStatus('Everything erased');
+}
+
+/* ---------- Sign in (the Firebase part loads separately below) ---------- */
+function startSignIn() {
+    if (window.cloud && window.cloud.signIn) window.cloud.signIn();
+    else showSaveStatus('Sign-in needs an internet connection. Your notes are still saving on this device.', false);
+}
+
+function startSignOut() {
+    if (window.cloud && window.cloud.signOut) window.cloud.signOut();
+}
+
+function clearLocalData() {
     plannerData.completedChapters = {};
     plannerData.chapterNotes = {};
     plannerData.bookNotes = {};
     plannerData.expandedBooks = {};
-    ['biblePlannerChapters', 'biblePlannerChapterNotes', 'biblePlannerNotes', 'biblePlannerLastSaved'].forEach(k => {
+    ['biblePlannerChapters', 'biblePlannerChapterNotes', 'biblePlannerNotes'].forEach(k => {
         try { localStorage.removeItem(k); } catch (e) {}
     });
     renderAllBooks();
     updateDashboard();
-    showSaveStatus('Everything cleared');
 }
+</script>
+<!-- Sign-in and syncing (Firebase). If this can't load, the tracker keeps working on this device. -->
+<script type="module" async>
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAuthStateChanged, signOut }
+    from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
+         collection, doc, getDocs, setDoc, onSnapshot, writeBatch }
+    from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+const firebaseConfig = {
+    apiKey: "AIzaSyBOJIJO7S05xR7uSg70xQyrIBG04ArZLnM",
+    authDomain: "simulife-trackers.firebaseapp.com",
+    projectId: "simulife-trackers",
+    storageBucket: "simulife-trackers.firebasestorage.app",
+    messagingSenderId: "907509911468",
+    appId: "1:907509911468:web:22db399cbe2d2d09aef409"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const provider = new GoogleAuthProvider();
+provider.setCustomParameters({ prompt: 'select_account' });
+
+let db;
+try {
+    // Keeps a copy on the device so it works offline and syncs when back online
+    db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+} catch (e) {
+    db = initializeFirestore(app, {});
+}
+
+const SYNCED_KEY = 'biblePlannerSyncedUid';
+const allBooks = [...bibleBooks.oldTestament, ...bibleBooks.newTestament];
+const cloud = window.cloud = { user: null };
+let unsubscribe = null;
+let pendingWrites = 0;
+
+/* ----- Data shape: users/{uid}/bible/{book name} = { completed, chapterNotes, bookNotes } ----- */
+function booksCol(uid) { return collection(db, 'users', uid, 'bible'); }
+function bookRef(book) { return doc(db, 'users', cloud.user.uid, 'bible', book); }
+
+function bookDocFromLocal(book) {
+    const out = { completed: {}, chapterNotes: {}, bookNotes: {} };
+    for (let i = 1; i <= book.chapters; i++) {
+        const key = `${book.name}-${i}`;
+        if (plannerData.completedChapters[key]) out.completed[i] = true;
+        if (plannerData.chapterNotes[key]) out.chapterNotes[i] = plannerData.chapterNotes[key];
+    }
+    if (plannerData.bookNotes[book.name]) out.bookNotes = plannerData.bookNotes[book.name];
+    return out;
+}
+
+function bookHasData(d) {
+    return Object.keys(d.completed).length || Object.keys(d.chapterNotes).length ||
+           Object.values(d.bookNotes).some(v => v);
+}
+
+function dataFromDocs(docs) {
+    const data = { completedChapters: {}, chapterNotes: {}, bookNotes: {} };
+    docs.forEach(snap => {
+        const name = snap.id;
+        const d = snap.data() || {};
+        Object.entries(d.completed || {}).forEach(([ch, v]) => { if (v) data.completedChapters[`${name}-${ch}`] = true; });
+        Object.entries(d.chapterNotes || {}).forEach(([ch, v]) => { if (v) data.chapterNotes[`${name}-${ch}`] = v; });
+        if (d.bookNotes && Object.keys(d.bookNotes).length) data.bookNotes[name] = d.bookNotes;
+    });
+    return data;
+}
+
+function noteHasText(n) {
+    return n && Object.values(n).some(v => v);
+}
+
+// Used once per device: anything already on this device is added to the account, nothing is lost
+function mergeInto(cloudData, local) {
+    const merged = {
+        completedChapters: Object.assign({}, local.completedChapters, cloudData.completedChapters),
+        chapterNotes: Object.assign({}, cloudData.chapterNotes),
+        bookNotes: {}
+    };
+    Object.entries(local.chapterNotes).forEach(([k, v]) => {
+        if (!noteHasText(merged.chapterNotes[k]) && noteHasText(v)) merged.chapterNotes[k] = v;
+    });
+    const names = new Set([...Object.keys(local.bookNotes), ...Object.keys(cloudData.bookNotes)]);
+    names.forEach(name => {
+        const c = cloudData.bookNotes[name] || {};
+        const l = local.bookNotes[name] || {};
+        const out = {};
+        new Set([...Object.keys(l), ...Object.keys(c)]).forEach(f => { out[f] = c[f] || l[f] || ''; });
+        merged.bookNotes[name] = out;
+    });
+    return merged;
+}
+
+function useData(d) {
+    plannerData.completedChapters = d.completedChapters;
+    plannerData.chapterNotes = d.chapterNotes;
+    plannerData.bookNotes = d.bookNotes;
+    // Keep whatever is being typed right now
+    const active = document.activeElement;
+    if (active && active.matches && active.matches('textarea[data-field]')) {
+        updateBookNotes(active.dataset.book, active.dataset.field, active.value);
+    }
+    saveData(true);
+}
+
+/* ----- Save status ----- */
+function setSync(state) {
+    const el = document.getElementById('saveStatus');
+    if (state === 'saving') el.textContent = 'Saving...';
+    else if (state === 'saved') { el.textContent = 'Saved to your account'; }
+    else if (state === 'offline') el.textContent = "Saved on this device. It will sync when you're back online.";
+    else if (state === 'error') el.textContent = "Couldn't reach your account. Your notes are saved on this device and will sync when it reconnects.";
+    if (state === 'saved') {
+        clearTimeout(setSync.t);
+        setSync.t = setTimeout(() => { if (el.textContent === 'Saved to your account') el.textContent = ''; }, 3000);
+    }
+}
+
+function track(promise) {
+    pendingWrites++;
+    setSync(navigator.onLine ? 'saving' : 'offline');
+    return promise.then(() => {
+        pendingWrites--;
+        if (!pendingWrites) setSync('saved');
+    }).catch(err => {
+        pendingWrites--;
+        console.error('Sync error:', err);
+        setSync('error');
+    });
+}
+
+window.addEventListener('offline', () => { if (cloud.user) setSync('offline'); });
+window.addEventListener('online', () => { if (cloud.user && pendingWrites) setSync('saving'); });
+
+/* ----- Writes ----- */
+cloud.writeChapter = function (bookName, ch) {
+    if (!cloud.user) return;
+    const key = `${bookName}-${ch}`;
+    track(setDoc(bookRef(bookName), {
+        completed: { [ch]: !!plannerData.completedChapters[key] },
+        chapterNotes: { [ch]: plannerData.chapterNotes[key] || {} },
+        updatedAt: Date.now()
+    }, { merge: true }));
+};
+
+cloud.writeBookNote = function (bookName, field, value) {
+    if (!cloud.user) return;
+    track(setDoc(bookRef(bookName), { bookNotes: { [field]: value }, updatedAt: Date.now() }, { merge: true }));
+};
+
+cloud.replaceAll = function () {
+    if (!cloud.user) return Promise.resolve();
+    const batch = writeBatch(db);
+    allBooks.forEach(book => {
+        const d = bookDocFromLocal(book);
+        if (bookHasData(d)) batch.set(bookRef(book.name), Object.assign(d, { updatedAt: Date.now() }));
+        else batch.delete(bookRef(book.name));
+    });
+    return track(batch.commit());
+};
+
+cloud.clearAll = function () {
+    if (!cloud.user) return;
+    const batch = writeBatch(db);
+    allBooks.forEach(book => batch.delete(bookRef(book.name)));
+    track(batch.commit());
+};
+
+/* ----- Sign in / out ----- */
+cloud.signIn = async function () {
+    try {
+        await signInWithPopup(auth, provider);
+    } catch (e) {
+        if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') {
+            await signInWithRedirect(auth, provider);
+        } else if (e.code === 'auth/unauthorized-domain') {
+            showSaveStatus("Sign-in isn't set up for this web address yet.", false);
+        } else if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') {
+            showSaveStatus("Sign-in didn't finish. Check your connection and try again.", false);
+            console.error('Sign-in error:', e);
+        }
+    }
+};
+
+cloud.signOut = async function () {
+    if (!confirm("Sign out? Your notes stay safe in your account. They'll be removed from this device until you sign in again.")) return;
+    await signOut(auth);
+    try { localStorage.removeItem(SYNCED_KEY); } catch (e) {}
+    clearLocalData();
+    showSaveStatus('Signed out');
+};
+
+function showAccount(user) {
+    const line = document.getElementById('accountLine');
+    document.getElementById('signInBtn').hidden = !!user;
+    document.getElementById('signOutBtn').hidden = !user;
+    if (user) {
+        const name = user.displayName ? user.displayName.split(' ')[0] : (user.email || 'you');
+        line.innerHTML = '';
+        line.append('Signed in as ');
+        const b = document.createElement('strong');
+        b.textContent = name;
+        line.append(b, '. Your notes sync to your account.');
+    } else {
+        line.textContent = 'Saved on this device only. Sign in to keep your notes safe and use them on your other devices.';
+    }
+}
+
+onAuthStateChanged(auth, async user => {
+    if (unsubscribe) { unsubscribe(); unsubscribe = null; }
+    cloud.user = user;
+    showAccount(user);
+    if (!user) return;
+
+    try {
+        const snap = await getDocs(booksCol(user.uid));
+        const cloudData = dataFromDocs(snap.docs);
+        let synced = null;
+        try { synced = localStorage.getItem(SYNCED_KEY); } catch (e) {}
+        if (synced !== user.uid) {
+            useData(mergeInto(cloudData, plannerData));
+            await cloud.replaceAll();
+            try { localStorage.setItem(SYNCED_KEY, user.uid); } catch (e) {}
+        } else {
+            useData(cloudData);
+        }
+        renderAllBooks();
+        updateDashboard();
+    } catch (e) {
+        console.error('Sync start error:', e);
+        setSync('error');
+    }
+
+    // Live updates from her other devices
+    unsubscribe = onSnapshot(booksCol(user.uid), snap => {
+        const changed = snap.docChanges().map(c => c.doc.id);
+        if (!changed.length) return;
+        useData(dataFromDocs(snap.docs));
+        changed.forEach(name => {
+            const el = document.getElementById(bookId(name));
+            if (el && el.contains(document.activeElement)) return; // don't disturb typing
+            rerenderBook(name);
+        });
+        renderShelves();
+        updateDashboard();
+    }, err => { console.error('Listen error:', err); setSync('error'); });
+});
 </script>
 </body>
 </html>
